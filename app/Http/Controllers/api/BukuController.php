@@ -5,7 +5,7 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
-class BukurController extends Controller
+class BukuController extends Controller
 {
     //
 }
