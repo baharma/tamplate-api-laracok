@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Auth;
 
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -23,7 +24,9 @@ class AuthService
         $validator = Validator::make($data, [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => 'required|string|min:6',
+            'password_confirmation' => 'required|string|min:6|same:password',
+
         ]);
 
         if ($validator->fails()) {
@@ -41,7 +44,7 @@ class AuthService
         return [
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user
+            'user' => new UserResource($user),
         ];
     }
 
@@ -74,7 +77,7 @@ class AuthService
         return [
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user
+            'user' => new UserResource($user),
         ];
     }
 
@@ -86,18 +89,19 @@ class AuthService
      */
     public function logout(User $user): void
     {
-        $user->currentAccessToken->delete();
+        $user->tokens()->delete();
     }
 
     /**
-     * Memperbarui token.
+     * Refresh token.
      *
      * @param User $user Objek user yang terotentikasi
      * @return array Data token baru
      */
     public function refresh(User $user): array
     {
-        $user->currentAccessToken->delete();
+
+        $user->tokens()->delete();
         $token = $user->createToken('refreshed_auth_token_for_' . $user->name)->plainTextToken;
 
         return [

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Search;
 
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;

@@ -3,23 +3,28 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Services\AuthService;
+use App\Http\Resources\UserResource;
+
+use App\Services\Auth\AuthService;
 use App\Traits\ApiResponse;
+use Illuminate\Container\Attributes\Auth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
     use ApiResponse;
-    public function register(Request $request, AuthService $authService): JsonResponse
+    protected $authService;
+    public function __construct(AuthService $authService)
+    {
+        $this->authService = $authService;
+    }
+
+    public function register(Request $request): JsonResponse
     {
         try {
-            $data = $authService->register($request->all());
+            $data = $this->authService->register($request->all());
             return $this->apiSuccess($data, 'User registered successfully');
         } catch (ValidationException $e) {
 
@@ -29,10 +34,10 @@ class UserController extends Controller
         }
     }
 
-    public function login(Request $request, AuthService $authService): JsonResponse
+    public function login(Request $request): JsonResponse
     {
         try {
-            $data = $authService->login($request->only('email', 'password'));
+            $data = $this->authService->login($request->only('email', 'password'));
 
             return $this->apiSuccess($data, 'Login successful');
         } catch (ValidationException $e) {
@@ -42,22 +47,20 @@ class UserController extends Controller
         }
     }
 
-    public function logout(Request $request, AuthService $authService): JsonResponse
+    public function logout(Request $request): JsonResponse
     {
         try {
-            $authService->logout($request->user());
-
+            $this->authService->logout($request->user());
             return $this->apiSuccess(null, 'Successfully logged out');
         } catch (\Exception $e) {
             return $this->apiError(null, $e->getMessage());
         }
     }
 
-    public function refresh(Request $request, AuthService $authService): JsonResponse
+    public function refresh(Request $request): JsonResponse
     {
         try {
-
-            $data = $authService->refresh($request->user());
+            $data = $this->authService->refresh($request->user());
 
             return $this->apiSuccess($data, 'Token refreshed successfully');
         } catch (\Exception $e) {
@@ -65,12 +68,11 @@ class UserController extends Controller
         }
     }
 
-    /**
-     * Method ini sangat sederhana, tidak perlu service.
-     * Cukup kembalikan data user dari request.
-     */
     public function userProfile(Request $request): JsonResponse
     {
-        return $this->apiSuccess($request->user(), 'User data retrieved');
+        return $this->apiSuccess(
+            new UserResource($request->user()),
+            'User data retrieved'
+        );
     }
 }
